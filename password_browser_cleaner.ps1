@@ -394,10 +394,64 @@ function Get-BookmarkFolderHTML {
     }
 }
 
+# Funkcja do tworzenia pliku z instrukcją importu zakładek
+function Create-ImportInstructions {
+    param(
+        [string]$BackupPath
+    )
+
+    $instructionText = @"
+# Instrukcja importu zakładek do przeglądarki Microsoft Edge
+
+Twoja kopia zapasowa zakładek z przeglądarki Microsoft Edge została zapisana w tym folderze w pliku z rozszerzeniem .html.
+Aby przywrócić zakładki, postępuj zgodnie z poniższymi krokami:
+
+1.  **Otwórz przeglądarkę Microsoft Edge.**
+
+2.  **Otwórz Menu Ulubionych:**
+    *   Kliknij ikonę menu (trzy kropki) w prawym górnym rogu okna.
+    *   Z menu wybierz **Ulubione**.
+
+3.  **Przejdź do opcji importu:**
+    *   W panelu "Ulubione", który się pojawi, ponownie kliknij ikonę z trzema kropkami.
+    *   Wybierz opcję **Importuj dane przeglądarki**.
+
+4.  **Wybierz źródło importu:**
+    *   Na stronie ustawień, która się otworzy, znajdź sekcję "Importuj dane przeglądarki".
+    *   Kliknij przycisk **Wybierz, co chcesz importować**.
+
+5.  **Skonfiguruj import:**
+    *   W nowym oknie, z rozwijanej listy "Importuj z", wybierz opcję **Plik HTML z ulubionymi lub zakładkami**.
+    *   Upewnij się, że pole wyboru **Ulubione lub zakładki** jest zaznaczone.
+
+6.  **Wybierz plik do importu:**
+    *   Kliknij przycisk **Wybierz plik**.
+    *   W oknie eksploratora plików przejdź do tego folderu.
+    *   Wybierz plik z kopią zapasową zakładek. Nazwa pliku będzie wyglądać podobnie do: `Edge_Bookmarks_NAZWA-UŻYTKOWNIKA_Default.html`.
+
+7.  **Zakończ proces:**
+    *   Kliknij przycisk **Otwórz**, a następnie **Gotowe**.
+
+Twoje zakładki zostały pomyślnie zaimportowane i powinny być teraz widoczne w menu "Ulubione".
+"@
+
+    $instructionFilePath = Join-Path $BackupPath "instrukcja_importu_zakładek.txt"
+    try {
+        $instructionText | Out-File -FilePath $instructionFilePath -Encoding UTF8 -Force
+        Write-Log "Utworzono plik z instrukcją importu zakładek: $instructionFilePath" "SUCCESS"
+    }
+    catch {
+        Write-Log "Nie udało się utworzyć pliku z instrukcją: $($_.Exception.Message)" "ERROR"
+    }
+}
+
 # Główna funkcja
 function Start-PasswordCleanup {
     $backupRootPath = Join-Path $env:USERPROFILE "Desktop\Bookmarks_Backup_$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss')"
     New-Item -ItemType Directory -Path $backupRootPath -Force | Out-Null
+
+    # Utwórz plik z instrukcją
+    Create-ImportInstructions -BackupPath $backupRootPath
 
     Write-Log "Rozpoczęcie czyszczenia plików z hasłami z przeglądarek..." "INFO"
     Write-Log "Tryb WhatIf: ${WhatIf}" "INFO"
@@ -425,14 +479,10 @@ function Start-PasswordCleanup {
         Write-Log "Tryb WhatIf: Żadne pliki nie zostały faktycznie usunięte." "INFO"
     }
 
-    # Instrukcje importu
-    Write-Host "\n--- Instrukcje Przywracania Zakładek ---" -ForegroundColor Cyan
-    Write-Host "Kopia zapasowa Twoich zakładek została zapisana w folderze:" -ForegroundColor Cyan
+    # Informacja o kopii zapasowej
+    Write-Host "`n--- Kopia Zapasowa i Instrukcje ---" -ForegroundColor Cyan
+    Write-Host "Kopia zapasowa zakładek oraz szczegółowa instrukcja ich przywrócenia zostały zapisane w folderze:" -ForegroundColor Cyan
     Write-Host $backupRootPath -ForegroundColor Yellow
-    Write-Host "Aby przywrócić zakładki, postępuj zgodnie z instrukcjami dla każdej przeglądarki:" -ForegroundColor Cyan
-    Write-Host "1. Microsoft Edge: Otwórz Edge -> Menu (trzy kropki) -> Ulubione -> Importuj dane przeglądarki -> Importuj z pliku -> Wybierz odpowiedni plik .html z folderu kopii zapasowej." -ForegroundColor White
-    Write-Host "2. Google Chrome: (Backup nie był tworzony w tym skrypcie)" -ForegroundColor Gray
-    Write-Host "3. Mozilla Firefox: (Backup nie był tworzony w tym skrypcie)" -ForegroundColor Gray
 }
 
 # Uruchomienie głównej funkcji
